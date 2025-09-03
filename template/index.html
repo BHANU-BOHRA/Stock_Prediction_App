@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Price Predictor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Stock Price Predictor</h1>
+            <p>Enter today's price range to predict tomorrow's stock price</p>
+        </div>
+
+        <div class="input-section">
+            <form id="prediction-form">
+                <div class="input-group">
+                    <label for="low">Day's Low Price ($)</label>
+                    <input type="number" id="low" name="low" step="0.01" required>
+                </div>
+                <div class="input-group">
+                    <label for="high">Day's High Price ($)</label>
+                    <input type="number" id="high" name="high" step="0.01" required>
+                </div>
+                <button type="submit">Predict Next Day's Price</button>
+            </form>
+        </div>
+
+        <div class="error-message" id="error-message"></div>
+
+        <div class="result-section" id="result-section">
+            <div class="result-card">
+                <h3>Predicted Stock Price</h3>
+                <div class="prediction-value">$<span id="prediction-value">0.00</span></div>
+                <div class="confidence-interval">
+                    95% Confidence Interval:<br>
+                    $<span id="confidence-lower">0.00</span> - $<span id="confidence-upper">0.00</span><br>
+                    Error Percentage : <span id="err-per">0.00</span>%
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('prediction-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const errorMessage = document.getElementById('error-message');
+            const resultSection = document.getElementById('result-section');
+            
+            errorMessage.style.display = 'none';
+            resultSection.style.display = 'none';
+            
+            const formData = new FormData(e.target);
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('prediction-value').textContent = data.prediction;
+                    document.getElementById('confidence-lower').textContent = data.confidence_lower;
+                    document.getElementById('confidence-upper').textContent = data.confidence_upper;
+                    document.getElementById('err-per').textContent = data.error_percentage;
+                    resultSection.style.display = 'block';
+                } else {
+                    errorMessage.textContent = data.error;
+                    errorMessage.style.display = 'block';
+                }
+            } catch (error) {
+                errorMessage.textContent = 'An error occurred while making the prediction.';
+                errorMessage.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>
